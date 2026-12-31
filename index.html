@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemoWrist</title>
+    <meta name="description" content="MemoWrist: Spatial Memory for Real-Time Robot Manipulation with a Single Wrist Camera">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Colors of the page: NVIDIA green as the one accent, on black, white and grays */
+        :root {
+            --nv-green: #76b900;        /* the title, buttons, the active tab (js/charts.js uses the same value for the bars) */
+            --nv-green-dark: #5a8f00;   /* the same green, darker: hover of the buttons, the word Success */
+            --nv-green-text: #76b900;   /* green words in the text: highlighted bold words and the names of our policies */
+        }
+        .brand {
+            color: var(--nv-green);
+        }
+        /* Highlighted words of the statements */
+        #tldr b, .say b {
+            color: var(--nv-green-text);
+        }
+         body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(to bottom, #ffffff, #e2e8f0);
+            background-color: #f8fafc;
+            background-attachment: fixed;
+        }
+        h1, h2, h3 {
+            font-weight: 700;
+        }
+        .section {
+            padding: 4rem 1rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .section-title {
+            font-size: 2.5rem;
+            text-align: center;
+            margin-bottom: 3rem;
+            color: #1e293b;
+        }
+        .text-link {
+            color: var(--nv-green-text);
+            text-decoration: none;
+        }
+        .text-link:hover {
+            color: var(--nv-green-dark);
+            text-decoration: underline;
+        }
+        /* Buttons of the header: green with black text */
+        .btn {
+            background-color: var(--nv-green);
+            color: #000000;
+            font-weight: 600;
+            border-radius: 0.5rem;
+            transition: background-color 0.15s;
+        }
+        .btn:hover {
+            background-color: var(--nv-green-dark);
+        }
+        /* A header button without a link yet: grey and not clickable. It turns green once it gets an href. */
+        a.btn:not([href]) {
+            background-color: #e2e8f0;
+            color: #94a3b8;
+            cursor: default;
+        }
+        /* The BibTeX entry with its Copy button */
+        .bibtex {
+            background-color: #1e293b;
+            color: #e2e8f0;
+            padding: 3.75rem 1.5rem 1.5rem;     /* the Copy button has the first row to itself */
+            border-radius: 0.5rem;
+            position: relative;
+            font-size: 0.875rem;
+        }
+        .bibtex code {
+            display: block;
+            white-space: pre-wrap;      /* the line breaks of the entry are kept, long lines wrap at spaces */
+            overflow-wrap: anywhere;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background-color: #475569;
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+        .copy-btn:hover {
+            background-color: #64748b;
+        }
+        .copy-btn.copied {
+            background-color: var(--nv-green);
+            color: #000000;
+        }
+        video {
+            background-color: #e2e8f0;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        /* One sentence below a section title */
+        .lead {
+            max-width: 56rem;
+            margin: -1.5rem auto 2.5rem;
+            text-align: center;
+            font-size: 1.125rem;
+            line-height: 1.75rem;
+            color: #475569;
+        }
+        /* Tabs: one button per example, one panel per button */
+        .tab-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .tab-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            background-color: #e2e8f0;
+            color: #334155;
+        }
+        .tab-btn:hover {
+            background-color: #cbd5e1;
+        }
+        .tab-btn.active {
+            background-color: var(--nv-green);
+            color: #000000;
+        }
+        .tab-panel .instruction {
+            text-align: center;
+            font-style: italic;
+            color: #475569;
+            margin-bottom: 1rem;
+        }
+        /* One row of method names above a clip in which the methods are the columns */
+        .method-row {
+            display: grid;
+            text-align: center;
+            margin-bottom: 0.75rem;
+        }
+        .method-row h4 {
+            font-weight: 600;
+            color: #475569;
+        }
+        .method-row h4.ours {
+            color: var(--nv-green-text);
+        }
+        .method-row p {
+            font-size: 0.875rem;
+            color: #64748b;
+        }
+        .method-row .success {
+            color: var(--nv-green-dark);
+        }
+        .method-row .failure {
+            color: #dc2626;
+        }
+        /* One line above a clip whose rows are camera views: which camera each row shows (same look as the names above a clip) */
+        .view-note {
+            text-align: center;
+            font-weight: 600;
+            color: #475569;
+            margin-bottom: 0.5rem;
+        }
+        /* The statement on top of a block: said once, in normal size, above the picture */
+        .say {
+            max-width: 56rem;
+            margin: 0 auto 1.25rem;
+            text-align: center;
+            font-size: 1.0625rem;
+            line-height: 1.65rem;
+            color: #334155;
+        }
+        .block-title {
+            font-size: 1.375rem;
+            font-weight: 600;
+            text-align: center;
+            color: #1e293b;
+            margin-bottom: 0.75rem;
+        }
+        /* An animation without text of its own; the labels are page text placed over it (left / top = center, in percent) */
+        .anim {
+            position: relative;
+            container-type: inline-size;
+        }
+        .anim video {
+            display: block;
+            width: 100%;
+            height: auto;
+            background-color: #ffffff;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        .anim-label {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+            text-align: center;
+            font-weight: 600;
+            line-height: 1.2;
+            color: #1e293b;
+            font-size: clamp(0.5rem, 1.55cqw, 1.2rem);
+        }
+        .anim-label.soft {
+            font-weight: 500;
+            color: #64748b;
+        }
+        .anim-label.on-line {
+            background-color: #ffffff;
+            padding: 0 0.7em;
+        }
+        .anim-label.box {
+            color: #4b6478;
+        }
+        .anim-label .big {
+            display: block;
+            font-size: 1.6em;
+            font-weight: 700;
+        }
+        .anim-label .small {
+            display: block;
+            font-size: 0.78em;
+            font-weight: 500;
+            color: #475569;
+        }
+        /* Labels below the time bar of the LLM demonstration (left = position of the API call, in percent) */
+        .call-row {
+            position: relative;
+            container-type: inline-size;
+            height: clamp(2rem, 4.6cqw, 3.25rem);
+        }
+        .call {
+            position: absolute;
+            top: 0;
+            transform: translateX(-50%);
+            white-space: nowrap;
+            text-align: center;
+            line-height: 1.25;
+            font-size: clamp(0.45rem, 1.45cqw, 1rem);
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .call span {
+            display: block;
+            font-weight: 500;
+            color: #64748b;
+        }
+        .call span.retry {
+            font-weight: 700;
+            color: #dc2626;
+        }
+        /* Charts (js/charts.js) */
+        .chart-panel {
+            position: relative;
+        }
+        .chart-panel svg {
+            display: block;
+            overflow: visible;
+        }
+        .chart-legend {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.4rem 1.5rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.9375rem;
+            color: #334155;
+        }
+        .chart-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .chart-swatch {
+            display: inline-block;
+            flex: none;
+            width: 0.75rem;
+            height: 0.75rem;
+            border-radius: 2px;
+        }
+        .chart-swatch.dot {
+            border-radius: 50%;
+        }
+        .chart-swatch.diamond {
+            transform: rotate(45deg) scale(0.8);
+        }
+        .chart-tip {
+            position: absolute;
+            z-index: 10;
+            pointer-events: none;
+            padding: 0.4rem 0.6rem;
+            border-radius: 0.375rem;
+            background-color: rgba(15, 23, 42, 0.92);
+            color: #ffffff;
+            font-size: 0.75rem;
+            line-height: 1.25rem;
+            white-space: nowrap;
+        }
+        .chart-tip-title {
+            font-weight: 600;
+        }
+        .chart-tip-row {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .chart-tip-value {
+            margin-left: auto;
+            padding-left: 0.75rem;
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+
+<body class="text-slate-800">
+    <!-- Header Section -->
+    <header class="text-center py-12">
+        <div class="max-w-4xl mx-auto px-4">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-900 mb-4 leading-tight">
+                <span class="brand">MemoWrist</span> <br>
+                <span class="text-3xl md:text-4xl font-semibold">Spatial Memory for Real-Time Robot Manipulation <br class="hidden md:block"/> with a Single Wrist Camera</span>
+            </h1>
+
+            <div class="flex justify-center items-center flex-wrap gap-x-6 gap-y-2 mb-6">
+                <span class="font-medium"><a href="https://azuxmioy.github.io/" target="_blank" class="text-link">Hsuan-I Ho</a><sup>1</sup></span>
+                <span class="font-medium"><a href="https://lulusindazc.github.io/can-zhang/" target="_blank" class="text-link">Can Zhang</a><sup>2</sup></span>
+                <span class="font-medium"><a href="https://research.nvidia.com/labs/twn/author/yu-chiang-frank-wang/" target="_blank" class="text-link">Yu-Chiang Frank Wang</a><sup>1</sup></span>
+                <span class="font-medium"><a href="https://www.comp.nus.edu.sg/~leegh/" target="_blank" class="text-link">GimHee Lee</a><sup>2</sup></span>
+            </div>
+            <div class="flex flex-col justify-center items-center gap-y-4 text-slate-500 mb-8">
+                <p><sup>1</sup> NVIDIA &nbsp;&nbsp;&nbsp; <sup>2</sup> National University of Singapore</p>
+                <div class="flex justify-center items-center gap-x-12">
+                    <a href="https://www.nvidia.com/en-us/research/" target="_blank"><img src="images/nvidia.svg" alt="NVIDIA" style="height: 2.4rem; width: auto"></a>
+                    <a href="https://www.nus.edu.sg/" target="_blank"><img src="images/nus.png" alt="National University of Singapore" style="height: 4.2rem; width: auto; mix-blend-mode: multiply"></a>
+                </div>
+            </div>
+
+            <!-- Links: the middle button sits at the center of the page; on a phone the five buttons wrap -->
+            <div class="mt-8 flex flex-wrap justify-center sm:grid sm:grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-4">
+                <div class="contents sm:flex sm:justify-end sm:gap-4">
+                    <a href="paper/MemoWrist.pdf" target="_blank" class="btn px-4 sm:px-6 py-2">Paper</a>
+                    <a href="#video" class="btn px-4 sm:px-6 py-2">Video</a>
+                </div>
+                <a href="videos/sim_results.mp4" class="btn px-4 sm:px-6 py-2">More Results</a>
+                <div class="contents sm:flex sm:justify-start sm:gap-4">
+                    <a target="_blank" title="Coming soon" class="btn px-4 sm:px-6 py-2">Code</a>
+                    <a target="_blank" title="Coming soon" class="btn px-4 sm:px-6 py-2">Data</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- TL;DR and Teaser Section -->
+    <section id="tldr" class="section">
+        <h2 class="section-title">TL;DR</h2>
+        <div class="max-w-5xl mx-auto bg-white p-8 rounded-lg shadow-md text-lg leading-relaxed text-slate-700">
+            <ul class="list-disc list-inside space-y-2">
+                <li>MemoWrist is a <b>fine-tuning</b> and <b>deployment</b> framework that eliminates external camera setups and enables real-time robot manipulation with a <b>single wrist camera</b>.</li>
+                <li>The strategy is <b>versatile</b> and supports different Sys1 backbones, including purely RGB-based (&pi;<sub>0.5</sub>) and geometry-aware (PointmapVLA) ones.</li>
+                <li>MemoWrist is <b>robust</b> to changes in the deployment environment. Its performance matches that of policies equipped with external cameras and even surpasses them on <b>longer-horizon</b> tasks.</li>
+            </ul>
+        </div>
+        <div class="max-w-5xl mx-auto mt-8 bg-white rounded-lg overflow-hidden shadow-lg">
+            <video class="w-full h-auto" autoplay loop muted playsinline poster="images/teaser_poster.jpg" style="aspect-ratio: 1920 / 642">
+                <source src="videos/teaser.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </section>
+
+    <!-- Video Section -->
+    <section id="video" class="section">
+        <h2 class="section-title">Video</h2>
+        <div class="max-w-5xl mx-auto bg-slate-200 rounded-lg overflow-hidden shadow-lg">
+            <video class="w-full aspect-video" controls preload="metadata" poster="images/video_poster.jpg">
+                <source src="videos/main_video.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </section>
+
+    <!-- Abstract Section -->
+    <section id="abstract" class="section">
+        <h2 class="section-title">Abstract</h2>
+        <div class="max-w-5xl mx-auto bg-white p-8 rounded-lg shadow-md text-lg leading-relaxed text-slate-700">
+            <p class="text-justify">
+                Most vision-language-action (VLA) policies rely on external cameras for broad scene coverage, which assumes a fixed setup and limits deployment in unfamiliar and unstructured environments. While a single wrist camera removes this infrastructure requirement, its narrow field of view and frequent occlusions leave the policy without sufficient context to plan beyond the current view. We introduce MemoWrist, a fine-tuning and deployment framework based on the insight that scene context can persist in spatial memory even when it disappears from view. From a short wrist-camera scan before execution, MemoWrist constructs a 3D spatial memory that complements live wrist observations and supports action planning beyond the visible region. The memory serves as a plug-and-play input across VLA backbones, with only a single wrist camera required during fine-tuning and inference. We evaluate the robustness of MemoWrist to environment changes and its longer-horizon manipulation capability on two newly created benchmarks with randomized layouts. MemoWrist matches policies equipped with external cameras in unchanged environments, is more robust when the environment changes, and surpasses them on longer-horizon tasks, while consistently outperforming wrist-only and frame-memory VLA baselines. In real-robot experiments, MemoWrist runs in real time and achieves a higher success rate than the wrist-only baseline (93.3% vs. 56.7%) on 30 unseen test layouts. We further demonstrate zero-shot integration with an off-the-shelf LLM agent, which plans from the same spatial memory for execution by our policy in an unseen environment at a low API cost.
+            </p>
+        </div>
+    </section>
+
+    <!-- Method Section: two animations without text of their own; all labels are page text -->
+    <section id="method" class="section">
+        <h2 class="section-title">Method</h2>
+        <div class="space-y-8">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="block-title">1. 3D Spatial Memory Reconstruction</h3>
+                <p class="say">We build a persistent 3D spatial memory through a simple wrist-camera scan. We then fuse the RGB-D observations in robot-base coordinates and render the memory from a virtual bird's-eye view.</p>
+                <div class="anim" style="aspect-ratio: 1920 / 520">
+                    <video loop muted playsinline preload="none" poster="images/first_method_memory.jpg">
+                        <source src="videos/method_memory.mp4" type="video/mp4">
+                    </video>
+                    <span class="anim-label" style="left: 16.25%; top: 6.15%">Wrist-camera scan</span>
+                    <span class="anim-label" style="left: 50%; top: 6.15%">3D spatial memory</span>
+                    <span class="anim-label" style="left: 83.75%; top: 6.15%">BEV memory image</span>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="block-title">2. Memory-Conditioned VLA and Real-Time Execution</h3>
+                <p class="say">Given the live wrist observations together with the BEV memory image, the policy can plan beyond the local view. Geometry-aware backbones also take 3D pointmaps rendered from the same spatial memory.</p>
+                <div class="anim" style="aspect-ratio: 1920 / 716">
+                    <video loop muted playsinline preload="none" poster="images/first_method_policy.jpg">
+                        <source src="videos/method_policy.mp4" type="video/mp4">
+                    </video>
+                    <span class="anim-label box" style="left: 31.77%; top: 11.17%"><span class="big">VLM backbone</span><span class="small">Wrist observation + language + spatial memory</span></span>
+                    <span class="anim-label box" style="left: 81.25%; top: 11.17%">Action<br>head</span>
+                    <span class="anim-label soft" style="left: 93.75%; top: 11.17%">Robot<br>state</span>
+                    <span class="anim-label" style="left: 82.5%; top: 25.98%; transform: translate(0, -50%); text-align: left; font-size: clamp(0.45rem, 1.35cqw, 1.05rem)">Action chunk<br>15 Hz</span>
+                    <span class="anim-label" style="left: 9.17%; top: 45.81%">Wrist RGB Camera</span>
+                    <span class="anim-label" style="left: 22.08%; top: 45.81%">Instruction</span>
+                    <span class="anim-label" style="left: 22.08%; top: 64.8%; font-weight: 500; font-size: clamp(0.45rem, 1.3cqw, 1rem)">&ldquo;Put the corn<br>on the plate&rdquo;</span>
+                    <span class="anim-label" style="left: 34.48%; top: 45.81%">BEV Memory</span>
+                    <span class="anim-label" style="left: 52.86%; top: 48.04%">Optional 3D inputs</span>
+                    <span class="anim-label soft" style="left: 48.02%; top: 74.3%; font-size: clamp(0.4rem, 1.1cqw, 0.85rem)">Memory pointmap</span>
+                    <span class="anim-label soft" style="left: 57.71%; top: 74.3%; font-size: clamp(0.4rem, 1.1cqw, 0.85rem)">Wrist pointmap</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Datasets and Tasks Section -->
+    <section id="tasks" class="section">
+        <h2 class="section-title">New Datasets and Tasks</h2>
+        <div class="max-w-5xl mx-auto bg-white rounded-lg shadow-lg p-6" data-tabs>
+            <div class="tab-bar">
+                <button type="button" class="tab-btn active">VegiReal2Sim</button>
+                <button type="button" class="tab-btn">LIBERO-RAND</button>
+                <button type="button" class="tab-btn">Glyph</button>
+            </div>
+
+            <!-- VegiReal2Sim -->
+            <div class="tab-panel">
+                <p class="say">We record <b>164 real-robot</b> demonstrations by teleoperation and reconstruct each as a <b>4D digital replica</b> in simulation.</p>
+                <div class="max-w-3xl mx-auto">
+                    <div class="method-row grid-cols-2">
+                        <div><h4>Real robot</h4></div>
+                        <div><h4>Simulation replica</h4></div>
+                    </div>
+                    <video class="w-full h-auto" loop muted playsinline preload="none" poster="images/first_data_vegireal2sim.jpg" style="aspect-ratio: 1280 / 900">
+                        <source src="videos/data_vegireal2sim.mp4" type="video/mp4">
+                    </video>
+                </div>
+
+                <p class="say mt-10">We design a web interface to create <b>30 reproducible layouts</b>, so that each policy can be tested on the real robot and in simulation.</p>
+                <div class="anim" style="aspect-ratio: 1920 / 1080">
+                    <video loop muted playsinline preload="none" poster="images/first_data_layout_creation.jpg">
+                        <source src="videos/data_layout_creation.mp4" type="video/mp4">
+                    </video>
+                    <span class="anim-label" style="left: 83.3%; top: 3.3%">Real robot</span>
+                    <span class="anim-label" style="left: 83.3%; top: 52.7%">Simulation</span>
+                </div>
+            </div>
+
+            <!-- LIBERO-RAND -->
+            <div class="tab-panel" hidden>
+                <p class="say">Standard LIBERO-Object places the objects and basket at fixed positions, so the <u>wrist camera alone can locate all the objects</u> and the performance saturates. We design <b>LIBERO-RAND</b>, which <b>randomizes</b> the target, basket and distractors over the whole workspace to assess policies' generalization.</p>
+                <div data-chart="layouts"></div>
+
+                <p class="say mt-10">Our benchmark provides <b>500</b> training demonstrations with randomized layouts, and <b>50</b> Easy and <b>50</b> Hard unseen test layouts. The Hard layouts separate the target and the basket widely.</p>
+                <div class="max-w-4xl mx-auto">
+                    <div class="method-row grid-cols-3">
+                        <div><h4>Training</h4></div>
+                        <div><h4>Easy</h4></div>
+                        <div><h4>Hard</h4></div>
+                    </div>
+                    <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_data_libero_rand.jpg" style="aspect-ratio: 1464 / 972">
+                        <source src="videos/data_libero_rand.mp4" type="video/mp4">
+                    </video>
+                </div>
+            </div>
+
+            <!-- Glyph -->
+            <div class="tab-panel" hidden>
+                <p class="say">We design 3D-printable tiles for our new <b>longer-horizon Glyph</b> benchmark dataset.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 items-center max-w-4xl mx-auto">
+                    <img src="images/glyph_tiles_models.png" alt="The six tile models: digits 1, 2, 3 and letters A, B, C" class="w-full h-auto">
+                    <img src="images/glyph_tiles_size.png" alt="Top view of a tile and side view of the grasp with dimensions" class="w-full h-auto">
+                </div>
+
+                <p class="say mt-10">The dataset contains <b>500</b> demonstrations of placing multiple digit tiles into the basket in the instructed order, and <b>50</b> Easy and <b>50</b> Hard unseen test layouts for evaluation.</p>
+                <div class="method-row grid-cols-4">
+                    <div><h4>1 tile</h4></div>
+                    <div><h4>2 tiles</h4></div>
+                    <div><h4>3 tiles</h4></div>
+                    <div><h4>3 tiles (Hard)</h4></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_data_glyph.jpg" style="aspect-ratio: 1956 / 480">
+                    <source src="videos/data_glyph.mp4" type="video/mp4">
+                </video>
+
+
+            </div>
+        </div>
+    </section>
+
+    <!-- Finding 1 -->
+    <section id="finding1" class="section">
+        <h2 class="section-title">Finding 1: Robust to Environment Changes</h2>
+        <p class="lead">Policies with an external camera degrade when the floor height or the camera pose changes. <br>
+              Our policies only use the wrist camera and are more robust to these environment changes.</p>
+
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <h3 class="block-title">Success rate (%) on LIBERO-RAND</h3>
+            <p class="say">Ours and the wrist-only baselines do not use the external camera, so its rotation leaves them unchanged.</p>
+            <div data-chart="robustness"></div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8" data-tabs>
+            <h3 class="block-title">Floor-height changes</h3>
+            <p class="say">Top: top view with the end-effector path and the target in a green circle. Bottom: external camera view.<br> (Our policies do not use the external camera view.)</p>
+            <div class="tab-bar">
+                <button type="button" class="tab-btn active">&minus;12 cm</button>
+                <button type="button" class="tab-btn">&minus;8 cm</button>
+                <button type="button" class="tab-btn">&minus;4 cm</button>
+                <button type="button" class="tab-btn">+8 cm</button>
+                <button type="button" class="tab-btn">+12 cm</button>
+            </div>
+
+            <div class="tab-panel" data-clip="env_H10">
+                <p class="instruction">&ldquo;Pick the chocolate pudding and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>&pi;<sub>0.5</sub></h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="success">Success</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" poster="images/first_env_floor_m12cm.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_floor_m12cm.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <div class="tab-panel" data-clip="env_H6" hidden>
+                <p class="instruction">&ldquo;Pick the butter and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>&pi;<sub>0.5</sub></h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="success">Success</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="success">Success</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="success">Success</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_env_floor_m08cm.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_floor_m08cm.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <div class="tab-panel" data-clip="env_H4" hidden>
+                <p class="instruction">&ldquo;Pick the chocolate pudding and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (PointmapVLA)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>PointmapVLA</h4><p>Wrist + ext. (GT pointmaps)</p><p class="success">Success</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="success">Success</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="success">Success</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="success">Success</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_env_floor_m04cm.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_floor_m04cm.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <div class="tab-panel" data-clip="env_H1" hidden>
+                <p class="instruction">&ldquo;Pick the salad dressing and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>&pi;<sub>0.5</sub></h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="success">Success</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_env_floor_p08cm.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_floor_p08cm.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <div class="tab-panel" data-clip="env_H2" hidden>
+                <p class="instruction">&ldquo;Pick the tomato sauce and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (PointmapVLA)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>PointmapVLA</h4><p>Wrist + ext. (GT pointmaps)</p><p class="failure">Failure</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="success">Success</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_env_floor_p12cm.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_floor_p12cm.mp4" type="video/mp4">
+                </video>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg p-6" data-tabs>
+            <h3 class="block-title">External camera rotated</h3>
+            <p class="say">Top: top view with the end-effector path and the target in a green circle. Bottom: the rotated external camera, which our policy does not use.</p>
+            <div class="tab-bar">
+                <button type="button" class="tab-btn active">15&deg;</button>
+                <button type="button" class="tab-btn">30&deg;</button>
+                <button type="button" class="tab-btn">45&deg;</button>
+                <button type="button" class="tab-btn">60&deg;</button>
+                <button type="button" class="tab-btn">75&deg;</button>
+                <button type="button" class="tab-btn">90&deg;</button>
+            </div>
+
+            <div class="tab-panel" data-camera="15">
+                <p class="instruction">&ldquo;Pick the cream cheese and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>&pi;<sub>0.5</sub></h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" poster="images/first_env_camera_15.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_camera_15.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <div class="tab-panel" data-camera="30" hidden>
+                <p class="instruction">&ldquo;Pick the bbq sauce and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>&pi;<sub>0.5</sub></h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_env_camera_30.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_camera_30.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <div class="tab-panel" data-camera="45" hidden>
+                <p class="instruction">&ldquo;Pick the cream cheese and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>&pi;<sub>0.5</sub></h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_env_camera_45.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_camera_45.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <div class="tab-panel" data-camera="60" hidden>
+                <p class="instruction">&ldquo;Pick the butter and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>&pi;<sub>0.5</sub></h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_env_camera_60.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_camera_60.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <div class="tab-panel" data-camera="75" hidden>
+                <p class="instruction">&ldquo;Pick the salad dressing and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>&pi;<sub>0.5</sub></h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_env_camera_75.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_camera_75.mp4" type="video/mp4">
+                </video>
+            </div>
+
+            <div class="tab-panel" data-camera="90" hidden>
+                <p class="instruction">&ldquo;Pick the orange juice and place it in the basket&rdquo;</p>
+                <div class="method-row grid-cols-6 text-xs sm:text-sm">
+                    <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                    <div><h4>&pi;<sub>0.5</sub></h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ABot-M0</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>Flex-&pi;</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>ImageWAM</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                    <div><h4>InternVLA-A1.5</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_env_camera_90.jpg" style="aspect-ratio: 2940 / 972">
+                    <source src="videos/env_camera_90.mp4" type="video/mp4">
+                </video>
+            </div>
+        </div>
+    </section>
+
+    <!-- Finding 2 -->
+    <section id="finding2" class="section">
+        <h2 class="section-title">Finding 2: Longer-Horizon Tasks</h2>
+        <p class="lead">We show that our 3D spatial memory is helpful for longer-horizon tasks, where it even achieves better performance than using external cameras.</p>
+
+        <div class="max-w-5xl mx-auto space-y-8">
+            <!-- Glyph -->
+            <div class="bg-white rounded-lg shadow-lg p-6" data-tabs>
+                <h3 class="block-title">Glyph: up to three tiles in the instructed order</h3>
+                <p class="say">Our policies with spatial memory achieve high success rates and produce smooth and continuous trajectories.</p>
+                <div class="tab-bar">
+                    <button type="button" class="tab-btn active">2 tiles (Hard)</button>
+                    <button type="button" class="tab-btn">3 tiles (Hard)</button>
+                    <button type="button" class="tab-btn">3 tiles (Easy)</button>
+                </div>
+
+                <div class="tab-panel" data-clip="glyph_G2">
+                    <p class="instruction">&ldquo;Pick up number 2 and place it in the basket, then pick up number 3 and place it in the basket&rdquo;</p>
+                    <div class="max-w-4xl mx-auto">
+                        <div class="method-row grid-cols-3">
+                            <div><h4 class="ours">Ours (PointmapVLA)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                            <div><h4>PointmapVLA</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                            <div><h4>PointmapVLA</h4><p>Wrist</p><p class="failure">Failure</p></div>
+                        </div>
+                        <video class="w-full h-auto" loop muted playsinline preload="none" poster="images/first_glyph_G2.jpg" style="aspect-ratio: 1464 / 972">
+                            <source src="videos/glyph_G2.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                </div>
+
+                <div class="tab-panel" data-clip="glyph_G5" hidden>
+                    <p class="instruction">&ldquo;Pick up the numbers and place them in the basket in descending order&rdquo;</p>
+                    <div class="max-w-4xl mx-auto">
+                        <div class="method-row grid-cols-3">
+                            <div><h4 class="ours">Ours (PointmapVLA)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                            <div><h4>PointmapVLA</h4><p>Wrist + ext.</p><p class="failure">Failure</p></div>
+                            <div><h4>PointmapVLA</h4><p>Wrist</p><p class="failure">Failure</p></div>
+                        </div>
+                        <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_glyph_G5.jpg" style="aspect-ratio: 1464 / 972">
+                            <source src="videos/glyph_G5.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                </div>
+
+                <div class="tab-panel" data-clip="glyph_G7" hidden>
+                    <p class="instruction">&ldquo;Pick up the numbers and place them in the basket in ascending order&rdquo;</p>
+                    <div class="max-w-4xl mx-auto">
+                        <div class="method-row grid-cols-3">
+                            <div><h4 class="ours">Ours (PointmapVLA)</h4><p>Wrist + memory</p><p class="success">Success</p></div>
+                            <div><h4>PointmapVLA</h4><p>Wrist + ext.</p><p class="success">Success</p></div>
+                            <div><h4>PointmapVLA</h4><p>Wrist</p><p class="failure">Failure</p></div>
+                        </div>
+                        <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_glyph_G7.jpg" style="aspect-ratio: 1464 / 972">
+                            <source src="videos/glyph_G7.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                </div>
+
+                <h3 class="block-title mt-10">Success rate (%) on Glyph</h3>
+                <div data-chart="glyph"></div>
+            </div>
+
+            <!-- Real robot, two-step instructions -->
+            <div class="bg-white rounded-lg shadow-lg p-6" data-tabs>
+                <h3 class="block-title">Real robot: two-step instructions</h3>
+                <p class="say">We observe similar trends on the real-robot tasks.</p>
+                <div class="tab-bar">
+                    <button type="button" class="tab-btn active">Example 1</button>
+                    <button type="button" class="tab-btn">Example 2</button>
+                </div>
+
+                <!-- Real layout 2-3 -->
+                <div class="tab-panel">
+                    <p class="instruction">&ldquo;Move the banana to the grey plate, then move the orange vegetable to the blue plate&rdquo;</p>
+                    <div class="method-row grid-cols-3">
+                        <div><h4>&pi;<sub>0.5</sub> (wrist)</h4><p class="failure">Failure</p></div>
+                        <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p class="success">Success</p></div>
+                        <div><h4 class="ours">Ours (PointmapVLA)</h4><p class="success">Success</p></div>
+                    </div>
+                    <p class="view-note">Top: external camera (for recording only, not an input to our model). Bottom: wrist camera.</p>
+                    <video class="w-full h-auto" loop muted playsinline preload="none" poster="images/first_real_layout2-3.jpg" style="aspect-ratio: 2 / 1">
+                        <source src="videos/real_layout2-3.mp4" type="video/mp4">
+                    </video>
+                </div>
+
+                <!-- Real layout 2-2 -->
+                <div class="tab-panel" hidden>
+                    <p class="instruction">&ldquo;Move the banana to the grey plate, then move the green vegetable to the blue plate&rdquo;</p>
+                    <div class="method-row grid-cols-3">
+                        <div><h4>&pi;<sub>0.5</sub> (wrist)</h4><p class="failure">Failure</p></div>
+                        <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p class="success">Success</p></div>
+                        <div><h4 class="ours">Ours (PointmapVLA)</h4><p class="success">Success</p></div>
+                    </div>
+                    <p class="view-note">Top: external camera (for recording only, not an input to our model). Bottom: wrist camera.</p>
+                    <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_real_layout2-2.jpg" style="aspect-ratio: 2 / 1">
+                        <source src="videos/real_layout2-2.mp4" type="video/mp4">
+                    </video>
+                </div>
+
+                <h3 class="block-title mt-10">Success rate (%) on the two-step layouts, 5 trials per category</h3>
+                <div class="max-w-xl mx-auto" data-chart="real" data-set="real" data-cats="4,5" data-all="0"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Finding 3 -->
+    <section id="finding3" class="section">
+        <h2 class="section-title">Finding 3: Real-Robot Deployment and Sim-to-Real Transfer</h2>
+        <p class="lead">MemoWrist uses a single wrist camera, which is easy to deploy, and runs in real time on the real robot.<br>
+                        It adapts well even when fine-tuned only on the simulation replicas with different appearances.</p>
+
+        <div class="max-w-5xl mx-auto space-y-8">
+            <!-- Trained and tested on the real robot -->
+            <div class="bg-white rounded-lg shadow-lg p-6" data-tabs>
+                <h3 class="block-title">Trained and tested on the real robot</h3>
+                <p class="say">The baseline method without spatial memory easily gets stuck in a local minimum.</p>
+                <div class="tab-bar">
+                    <button type="button" class="tab-btn active">Far place</button>
+                    <button type="button" class="tab-btn">Move by colors</button>
+                    <button type="button" class="tab-btn">Unseen sets</button>
+                </div>
+
+                <!-- Layout 4-2 -->
+                <div class="tab-panel">
+                    <p class="instruction">&ldquo;Put the corn on the plate&rdquo;</p>
+                    <div class="method-row grid-cols-3">
+                        <div><h4>&pi;<sub>0.5</sub> (wrist)</h4><p class="failure">Failure</p></div>
+                        <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p class="success">Success</p></div>
+                        <div><h4 class="ours">Ours (PointmapVLA)</h4><p class="success">Success</p></div>
+                    </div>
+                    <p class="view-note">Top: external camera (for recording only, not an input to our model). Bottom: wrist camera.</p>
+                    <video class="w-full h-auto" loop muted playsinline preload="none" poster="images/first_real_layout4-2.jpg" style="aspect-ratio: 2 / 1">
+                        <source src="videos/real_layout4-2.mp4" type="video/mp4">
+                    </video>
+                </div>
+
+                <!-- Layout 1-2 -->
+                <div class="tab-panel" hidden>
+                    <p class="instruction">&ldquo;Move the orange vegetable to the grey plate&rdquo;</p>
+                    <div class="method-row grid-cols-3">
+                        <div><h4>&pi;<sub>0.5</sub> (wrist)</h4><p class="failure">Failure</p></div>
+                        <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p class="success">Success</p></div>
+                        <div><h4 class="ours">Ours (PointmapVLA)</h4><p class="success">Success</p></div>
+                    </div>
+                    <p class="view-note">Top: external camera (for recording only, not an input to our model). Bottom: wrist camera.</p>
+                    <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_real_layout1-2.jpg" style="aspect-ratio: 2 / 1">
+                        <source src="videos/real_layout1-2.mp4" type="video/mp4">
+                    </video>
+                </div>
+
+                <!-- Layout 6-4-2 -->
+                <div class="tab-panel" hidden>
+                    <p class="instruction">&ldquo;Move the green grapes to the grey plate&rdquo;</p>
+                    <div class="method-row grid-cols-3">
+                        <div><h4>&pi;<sub>0.5</sub> (wrist)</h4><p class="failure">Failure</p></div>
+                        <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p class="success">Success</p></div>
+                        <div><h4 class="ours">Ours (PointmapVLA)</h4><p class="success">Success</p></div>
+                    </div>
+                    <p class="view-note">Top: external camera (for recording only, not an input to our model). Bottom: wrist camera.</p>
+                    <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_real_layout6-4-2.jpg" style="aspect-ratio: 2 / 1">
+                        <source src="videos/real_layout6-4-2.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <h3 class="block-title mt-10">Success rate (%) on the 30 real-robot test layouts, 5 trials per category</h3>
+                <div data-chart="real" data-set="real"></div>
+            </div>
+
+            <!-- Trained in simulation: the same policy tested in simulation and on the real robot -->
+            <div class="bg-white rounded-lg shadow-lg p-6" data-tabs>
+                <h3 class="block-title">Trained in simulation: tested in simulation and on the real robot</h3>
+                <p class="say">The same policy, fine-tuned only on simulated observations, achieves similar performance in both domains.</p>
+                <div class="tab-bar">
+                    <button type="button" class="tab-btn active">Move by colors</button>
+                    <button type="button" class="tab-btn">Random place</button>
+                    <button type="button" class="tab-btn">Unseen sets</button>
+                </div>
+
+                <!-- Layout 1-2 -->
+                <div class="tab-panel">
+                    <p class="instruction">&ldquo;Move the orange vegetable to the grey plate&rdquo;</p>
+                    <div class="max-w-3xl mx-auto">
+                        <div class="method-row grid-cols-2">
+                            <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Tested in simulation</p><p class="success">Success</p></div>
+                            <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Tested on the real robot</p><p class="success">Success</p></div>
+                        </div>
+                        <p class="view-note">Top: external camera (for recording only, not an input to our model). Bottom: wrist camera.</p>
+                        <video class="w-full h-auto" loop muted playsinline preload="none" poster="images/first_transfer_1-2.jpg" style="aspect-ratio: 1292 / 972">
+                            <source src="videos/transfer_1-2.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                </div>
+
+                <!-- Layout 3-2 -->
+                <div class="tab-panel" hidden>
+                    <p class="instruction">&ldquo;Put the red pepper on the plate&rdquo;</p>
+                    <div class="max-w-3xl mx-auto">
+                        <div class="method-row grid-cols-2">
+                            <div><h4 class="ours">Ours (PointmapVLA)</h4><p>Tested in simulation</p><p class="success">Success</p></div>
+                            <div><h4 class="ours">Ours (PointmapVLA)</h4><p>Tested on the real robot</p><p class="success">Success</p></div>
+                        </div>
+                        <p class="view-note">Top: external camera (for recording only, not an input to our model). Bottom: wrist camera.</p>
+                        <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_transfer_3-2.jpg" style="aspect-ratio: 1292 / 972">
+                            <source src="videos/transfer_3-2.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                </div>
+
+                <!-- Layout 6-3 -->
+                <div class="tab-panel" hidden>
+                    <p class="instruction">&ldquo;Put the banana on the blue plate&rdquo;</p>
+                    <div class="max-w-3xl mx-auto">
+                        <div class="method-row grid-cols-2">
+                            <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Tested in simulation</p><p class="success">Success</p></div>
+                            <div><h4 class="ours">Ours (&pi;<sub>0.5</sub>)</h4><p>Tested on the real robot</p><p class="success">Success</p></div>
+                        </div>
+                        <p class="view-note">Top: external camera (for recording only, not an input to our model). Bottom: wrist camera.</p>
+                        <video class="w-full h-auto" loop muted playsinline preload="none" data-poster="images/first_transfer_6-3.jpg" style="aspect-ratio: 1292 / 972">
+                            <source src="videos/transfer_6-3.mp4" type="video/mp4">
+                        </video>
+                    </div>
+                </div>
+
+                <h3 class="block-title mt-10">Success rate (%) of the policies trained in simulation, 30 test layouts</h3>
+                <div class="max-w-md mx-auto" data-chart="transfer"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- LLM Demo Section -->
+    <section id="llm" class="section">
+        <h2 class="section-title">Demo: Collaboration with LLM Agents</h2>
+        <p class="lead">An LLM agent plans from the 3D spatial memory, and our wrist-only policy executes pick and place in an unseen scene and picks up an unseen object. (<u>Not real-time here!</u>)</p>
+
+        <div class="max-w-5xl mx-auto space-y-8">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="block-title">1. The LLM plans on the spatial memory</h3>
+                <div class="grid grid-cols-[1fr_auto_1fr] items-end gap-3 sm:gap-6 max-w-4xl mx-auto">
+                    <div>
+                        <p class="text-center font-semibold text-slate-700 mb-2 text-sm sm:text-base">Given the spatial memory of an unseen workspace</p>
+                        <img src="images/llm_bev_memory.jpg" alt="BEV memory image with a bowl, a banana and a cube" class="w-full h-auto rounded-lg">
+                    </div>
+                    <div class="text-3xl text-slate-500 self-center">&rarr;</div>
+                    <div>
+                        <p class="text-center font-semibold text-slate-700 mb-2 text-sm sm:text-base">The LLM agent plans where to pick and place</p>
+                        <svg viewBox="0 0 1588 1192" class="w-full h-auto rounded-lg" role="img" aria-label="Plan: pick the cube, then the banana, and place both in the bowl">
+                            <defs>
+                                <marker id="head-orange" markerWidth="5" markerHeight="5" refX="3.6" refY="2.5" orient="auto"><path d="M0,0L5,2.5L0,5Z" fill="#d55e00"/></marker>
+                                <marker id="head-blue" markerWidth="5" markerHeight="5" refX="3.6" refY="2.5" orient="auto"><path d="M0,0L5,2.5L0,5Z" fill="#0072b2"/></marker>
+                            </defs>
+                            <image href="images/llm_bev_memory.jpg" width="1588" height="1192"/>
+                            <line x1="958" y1="783" x2="551" y2="695" stroke="#d55e00" stroke-width="20" marker-end="url(#head-orange)"/>
+                            <line x1="947" y1="559" x2="551" y2="605" stroke="#0072b2" stroke-width="20" marker-end="url(#head-blue)"/>
+                            <rect x="1059" y="715" width="354" height="136" rx="34" fill="#ffffff" stroke="#d55e00" stroke-width="9"/><text x="1236" y="813" text-anchor="middle" font-size="84" font-weight="700" fill="#d55e00">Pick 1</text>
+                            <rect x="1048" y="491" width="354" height="136" rx="34" fill="#ffffff" stroke="#0072b2" stroke-width="9"/><text x="1225" y="589" text-anchor="middle" font-size="84" font-weight="700" fill="#0072b2">Pick 2</text>
+                            <rect x="166" y="860" width="510" height="136" rx="34" fill="#ffffff" stroke="#475569" stroke-width="9"/><text x="421" y="958" text-anchor="middle" font-size="84" font-weight="700" fill="#475569">Place 1, 2</text>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h3 class="block-title">2. Our policy executes at each location, and the LLM agent verifies it</h3>
+                <p class="say">Each blue dot is one Opus5.5 API call, which checks the wrist image after each grasp and release. Here the LLM detects a missed grasp of the banana and lets the policy retry. <b>6 API calls</b> cost only <b>US$0.06</b>.</p>
+                <div class="method-row" style="grid-template-columns: 864fr 8fr 640fr">
+                    <div><h4>Scene camera (for recording only, not an input)</h4></div>
+                    <div></div>
+                    <div><h4>Wrist camera</h4></div>
+                </div>
+                <video class="w-full h-auto" loop muted playsinline preload="none" poster="images/first_llm_demo.jpg" style="aspect-ratio: 1512 / 552">
+                    <source src="videos/llm_demo.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                <div class="call-row">
+                    <div class="call" style="left: 0.6%; transform: none; text-align: left">Plan</div>
+                    <div class="call" style="left: 19.78%">Grasp check<span>confirmed</span></div>
+                    <div class="call" style="left: 36.18%">Release check<span>confirmed</span></div>
+                    <div class="call" style="left: 56.46%">Grasp check<span class="retry">missed, retry</span></div>
+                    <div class="call" style="left: 71.20%">Grasp check<span>confirmed</span></div>
+                    <div class="call" style="left: 90.08%">Release check<span>confirmed</span></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Citation Section -->
+    <section id="citation" class="section">
+        <h2 class="section-title">Citation</h2>
+        <div class="max-w-4xl mx-auto">
+            <div class="bibtex">
+                <button id="copy-button" type="button" class="copy-btn">Copy</button>
+                <code id="bibtex-content">@article{ho2026memowrist,
+  title   = {MemoWrist: Spatial Memory for Real-Time Robot Manipulation with a Single Wrist Camera},
+  author  = {Ho, Hsuan-I and Zhang, Can and Wang, Yu-Chiang Frank and Lee, GimHee},
+  journal = {arXiv preprint},
+  year    = {2026}
+}</code>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="text-center py-8 bg-slate-800 text-slate-400">
+        <p>MemoWrist: Spatial Memory for Real-Time Robot Manipulation with a Single Wrist Camera</p>
+    </footer>
+
+    <script>
+        // Tabs: a click shows the panel with the same position as the button and plays its video from the start
+        document.querySelectorAll('[data-tabs]').forEach((group) => {
+            const buttons = Array.from(group.querySelectorAll('.tab-btn'));
+            const panels = Array.from(group.querySelectorAll('.tab-panel'));
+            buttons.forEach((button, index) => {
+                button.addEventListener('click', () => {
+                    buttons.forEach((b, i) => b.classList.toggle('active', i === index));
+                    panels.forEach((panel, i) => {
+                        panel.hidden = i !== index;
+                        panel.querySelectorAll('video').forEach((video) => {
+                            if (i === index) {
+                                video.currentTime = 0;
+                                video.play();
+                            } else {
+                                video.pause();
+                            }
+                        });
+                    });
+                });
+            });
+        });
+
+        // Videos: only the teaser loads with the page. Every other looping video shows its first frame, loads and plays
+        // when it comes within one window height of the screen, and pauses when it leaves again.
+        const loops = Array.from(document.querySelectorAll('video[loop]'));
+        const showFirstFrames = (video) => {
+            // the first frames of the other tabs of this block, so that a click on a tab shows a picture at once
+            const block = video.closest('[data-tabs]');
+            if (!block) return;
+            block.querySelectorAll('video[data-poster]').forEach((other) => {
+                other.poster = other.dataset.poster;
+                other.removeAttribute('data-poster');
+            });
+        };
+        if ('IntersectionObserver' in window) {
+            const near = new IntersectionObserver((entries) => {
+                entries.forEach((entry) => {
+                    if (entry.isIntersecting) {
+                        showFirstFrames(entry.target);
+                        entry.target.play().catch(() => {});
+                    } else {
+                        entry.target.pause();
+                    }
+                });
+            }, { rootMargin: '100% 0px' });
+            loops.forEach((video) => near.observe(video));
+        } else {
+            loops.forEach((video) => { if (video.offsetParent !== null) video.play(); });
+        }
+    </script>
+    <script>
+        // The Copy button of the BibTeX entry
+        (function () {
+            const button = document.getElementById('copy-button');
+            const entry = document.getElementById('bibtex-content');
+            function done() {
+                button.textContent = 'Copied!';
+                button.classList.add('copied');
+                setTimeout(() => { button.textContent = 'Copy'; button.classList.remove('copied'); }, 2000);
+            }
+            function fallback(text) {
+                const area = document.createElement('textarea');
+                area.value = text;
+                area.style.position = 'fixed';
+                area.style.left = '-9999px';
+                document.body.appendChild(area);
+                area.select();
+                try { if (document.execCommand('copy')) done(); } finally { document.body.removeChild(area); }
+            }
+            button.addEventListener('click', () => {
+                const text = entry.textContent.trim() + '\n';
+                if (navigator.clipboard && window.isSecureContext) {
+                    navigator.clipboard.writeText(text).then(done, () => fallback(text));
+                } else {
+                    fallback(text);
+                }
+            });
+        })();
+    </script>
+    <!-- Charts: the numbers (written from the tables of the paper) and the code that draws them -->
+    <script src="js/chart_data.js"></script>
+    <script src="js/charts.js"></script>
+</body>
+</html>
